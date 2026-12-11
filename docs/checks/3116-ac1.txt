@@ -1,0 +1,92 @@
+# 3116 AC1 evidence: HSTS / CSP / X-Content-Type-Options on homepage (plus 404 and 301)
+# generated_at_utc=2026-12-11T13:30:59Z
+# site_domain=site.example.test  edge_service=edge
+
+### AC1-1 homepage HTTPS headers
+$ docker compose exec -T edge curl -ksI -H 'Host: site.example.test' https://edge/
+HTTP/2 200 
+server: nginx
+date: Fri, 11 Dec 2026 13:31:00 GMT
+content-type: text/html; charset=utf-8
+content-length: 2018
+vary: Accept-Encoding
+etag: "lxh3ehiagt1ck"
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000; includeSubDomains
+content-security-policy: default-src 'self' https://site.example.test; base-uri 'self'; script-src 'self' https://site.example.test; style-src 'self' 'unsafe-inline' https://site.example.test; img-src 'self' https://site.example.test https://media.example.test; media-src 'self' https://site.example.test https://media.example.test; connect-src 'self' https://site.example.test https://media.example.test; font-src 'self' https://site.example.test; frame-ancestors 'none'; form-action 'self'; object-src 'none'
+x-content-type-options: nosniff
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=()
+cache-control: public, max-age=300, must-revalidate
+
+EXIT_CODE=0
+
+### AC1-2 404 page headers
+$ docker compose exec -T edge curl -ksI -H 'Host: site.example.test' https://edge/this-page-does-not-exist
+HTTP/2 404 
+server: nginx
+date: Fri, 11 Dec 2026 13:31:01 GMT
+content-type: text/html; charset=utf-8
+content-length: 2169
+vary: Accept-Encoding
+etag: "14isbfa5ydb1o9"
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000; includeSubDomains
+content-security-policy: default-src 'self' https://site.example.test; base-uri 'self'; script-src 'self' https://site.example.test; style-src 'self' 'unsafe-inline' https://site.example.test; img-src 'self' https://site.example.test https://media.example.test; media-src 'self' https://site.example.test https://media.example.test; connect-src 'self' https://site.example.test https://media.example.test; font-src 'self' https://site.example.test; frame-ancestors 'none'; form-action 'self'; object-src 'none'
+x-content-type-options: nosniff
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=()
+cache-control: public, max-age=300, must-revalidate
+
+EXIT_CODE=0
+
+### AC1-3 301 redirect headers (http to https)
+$ docker compose exec -T edge curl -sI -H 'Host: site.example.test' http://edge/
+HTTP/1.1 301 Moved Permanently
+Server: nginx
+Date: Fri, 11 Dec 2026 13:31:01 GMT
+Content-Type: text/html
+Content-Length: 162
+Connection: keep-alive
+Location: https://site.example.test/
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Content-Security-Policy: default-src 'self' https://site.example.test; base-uri 'self'; script-src 'self' https://site.example.test; style-src 'self' 'unsafe-inline' https://site.example.test; img-src 'self' https://site.example.test https://media.example.test; media-src 'self' https://site.example.test https://media.example.test; connect-src 'self' https://site.example.test https://media.example.test; font-src 'self' https://site.example.test; frame-ancestors 'none'; form-action 'self'; object-src 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+EXIT_CODE=0
+
+### AC1-4 API proxy response headers
+$ docker compose exec -T edge curl -ksI -H 'Host: site.example.test' https://edge/api/site
+HTTP/2 200 
+server: nginx
+date: Fri, 11 Dec 2026 13:31:02 GMT
+content-type: application/json; charset=utf-8
+vary: Accept-Encoding
+x-upstream: content-api
+strict-transport-security: max-age=31536000; includeSubDomains
+content-security-policy: default-src 'self' https://site.example.test; base-uri 'self'; script-src 'self' https://site.example.test; style-src 'self' 'unsafe-inline' https://site.example.test; img-src 'self' https://site.example.test https://media.example.test; media-src 'self' https://site.example.test https://media.example.test; connect-src 'self' https://site.example.test https://media.example.test; font-src 'self' https://site.example.test; frame-ancestors 'none'; form-action 'self'; object-src 'none'
+x-content-type-options: nosniff
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=()
+cache-control: no-store
+
+EXIT_CODE=0
+
+### AC1 assertions
+hsts=True
+csp=True
+nosniff=True
+referrer_policy=True
+permissions_policy=True
+csp_default_self=True
+csp_no_unsafe_eval=True
+csp_no_wildcard=True
+csp_domains=https://media.example.test,https://site.example.test
+csp_domain_count=2
+
+### AC1 header presence on 404 and 301 responses
+404_hsts=True 404_csp=True 404_nosniff=True
+301_hsts=True 301_csp=True 301_nosniff=True
+

@@ -1,0 +1,6 @@
+# 安全响应头：所有 server / location 共用，一律带 always，保证 301、404、5xx 也有。
+add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+add_header Content-Security-Policy "default-src 'self' https://${SITE_DOMAIN}; base-uri 'self'; script-src 'self' https://${SITE_DOMAIN}; style-src 'self' 'unsafe-inline' https://${SITE_DOMAIN}; img-src 'self' https://${SITE_DOMAIN} https://${MEDIA_HOST}; media-src 'self' https://${SITE_DOMAIN} https://${MEDIA_HOST}; connect-src 'self' https://${SITE_DOMAIN} https://${MEDIA_HOST}; font-src 'self' https://${SITE_DOMAIN}; frame-ancestors 'none'; form-action 'self'; object-src 'none'" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;

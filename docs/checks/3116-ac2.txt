@@ -1,0 +1,179 @@
+# 3116 AC2 evidence: /_next/static 1y immutable, HTML 5m, media 7d cache, gzip and brotli
+# generated_at_utc=2026-12-11T13:31:02Z
+# site_domain=site.example.test  edge_service=edge
+
+### AC2-1 real built static asset on shared volume
+$ docker compose exec -T edge sh -c "ls /srv/next-static/chunks | grep -E '\.js$' | head -3"
+framework-64ad27b21261a9ce.js
+main-3cda6c34556c1bb9.js
+polyfills-42372ed130431b0a.js
+EXIT_CODE=0
+
+### AC2-2 static asset headers
+$ docker compose exec -T edge curl -ksI -H 'Host: site.example.test' https://edge/_next/static/chunks/framework-64ad27b21261a9ce.js
+HTTP/2 200 
+server: nginx
+date: Fri, 11 Dec 2026 13:31:04 GMT
+content-type: application/javascript
+content-length: 139978
+last-modified: Fri, 11 Dec 2026 13:30:25 GMT
+vary: Accept-Encoding
+etag: "6b1bfaf1-222ca"
+strict-transport-security: max-age=31536000; includeSubDomains
+content-security-policy: default-src 'self' https://site.example.test; base-uri 'self'; script-src 'self' https://site.example.test; style-src 'self' 'unsafe-inline' https://site.example.test; img-src 'self' https://site.example.test https://media.example.test; media-src 'self' https://site.example.test https://media.example.test; connect-src 'self' https://site.example.test https://media.example.test; font-src 'self' https://site.example.test; frame-ancestors 'none'; form-action 'self'; object-src 'none'
+x-content-type-options: nosniff
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=()
+cache-control: public, max-age=31536000, immutable
+accept-ranges: bytes
+
+EXIT_CODE=0
+
+### AC2-3 HTML headers
+$ docker compose exec -T edge curl -ksI -H 'Host: site.example.test' https://edge/
+HTTP/2 200 
+server: nginx
+date: Fri, 11 Dec 2026 13:31:05 GMT
+content-type: text/html; charset=utf-8
+content-length: 2018
+vary: Accept-Encoding
+etag: "lxh3ehiagt1ck"
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000; includeSubDomains
+content-security-policy: default-src 'self' https://site.example.test; base-uri 'self'; script-src 'self' https://site.example.test; style-src 'self' 'unsafe-inline' https://site.example.test; img-src 'self' https://site.example.test https://media.example.test; media-src 'self' https://site.example.test https://media.example.test; connect-src 'self' https://site.example.test https://media.example.test; font-src 'self' https://site.example.test; frame-ancestors 'none'; form-action 'self'; object-src 'none'
+x-content-type-options: nosniff
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=()
+cache-control: public, max-age=300, must-revalidate
+
+EXIT_CODE=0
+
+### AC2-4 conditional request with If-Modified-Since
+$ docker compose exec -T edge curl -ksI -H 'Host: site.example.test' -H 'If-Modified-Since: Fri, 11 Dec 2026 13:30:25 GMT' https://edge/_next/static/chunks/framework-64ad27b21261a9ce.js
+HTTP/2 304 
+server: nginx
+date: Fri, 11 Dec 2026 13:31:05 GMT
+last-modified: Fri, 11 Dec 2026 13:30:25 GMT
+etag: "6b1bfaf1-222ca"
+strict-transport-security: max-age=31536000; includeSubDomains
+content-security-policy: default-src 'self' https://site.example.test; base-uri 'self'; script-src 'self' https://site.example.test; style-src 'self' 'unsafe-inline' https://site.example.test; img-src 'self' https://site.example.test https://media.example.test; media-src 'self' https://site.example.test https://media.example.test; connect-src 'self' https://site.example.test https://media.example.test; font-src 'self' https://site.example.test; frame-ancestors 'none'; form-action 'self'; object-src 'none'
+x-content-type-options: nosniff
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=()
+cache-control: public, max-age=31536000, immutable
+
+EXIT_CODE=0
+
+### AC2-5 media first request (expect MISS)
+$ docker compose exec -T edge curl -ksI -H 'Host: site.example.test' 'https://edge/media/sample.png?v=1796995866'
+HTTP/2 200 
+server: nginx
+date: Fri, 11 Dec 2026 13:31:06 GMT
+content-type: image/png
+content-length: 72841
+last-modified: Fri, 11 Dec 2026 12:44:36 GMT
+etag: "6b1bf034-11c89"
+strict-transport-security: max-age=31536000; includeSubDomains
+content-security-policy: default-src 'self' https://site.example.test; base-uri 'self'; script-src 'self' https://site.example.test; style-src 'self' 'unsafe-inline' https://site.example.test; img-src 'self' https://site.example.test https://media.example.test; media-src 'self' https://site.example.test https://media.example.test; connect-src 'self' https://site.example.test https://media.example.test; font-src 'self' https://site.example.test; frame-ancestors 'none'; form-action 'self'; object-src 'none'
+x-content-type-options: nosniff
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=()
+cache-control: public, max-age=604800
+x-cache-status: MISS
+accept-ranges: bytes
+
+EXIT_CODE=0
+
+### AC2-6 media second request (expect HIT)
+$ docker compose exec -T edge curl -ksI -H 'Host: site.example.test' 'https://edge/media/sample.png?v=1796995866'
+HTTP/2 200 
+server: nginx
+date: Fri, 11 Dec 2026 13:31:07 GMT
+content-type: image/png
+content-length: 72841
+last-modified: Fri, 11 Dec 2026 12:44:36 GMT
+etag: "6b1bf034-11c89"
+strict-transport-security: max-age=31536000; includeSubDomains
+content-security-policy: default-src 'self' https://site.example.test; base-uri 'self'; script-src 'self' https://site.example.test; style-src 'self' 'unsafe-inline' https://site.example.test; img-src 'self' https://site.example.test https://media.example.test; media-src 'self' https://site.example.test https://media.example.test; connect-src 'self' https://site.example.test https://media.example.test; font-src 'self' https://site.example.test; frame-ancestors 'none'; form-action 'self'; object-src 'none'
+x-content-type-options: nosniff
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=()
+cache-control: public, max-age=604800
+x-cache-status: HIT
+accept-ranges: bytes
+
+EXIT_CODE=0
+
+### AC2-7 gzip encoding on HTML
+$ docker compose exec -T edge curl -ksI -H 'Host: site.example.test' -H 'Accept-Encoding: gzip' https://edge/
+HTTP/2 200 
+server: nginx
+date: Fri, 11 Dec 2026 13:31:08 GMT
+content-type: text/html; charset=utf-8
+vary: Accept-Encoding
+etag: W/"lxh3ehiagt1ck"
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000; includeSubDomains
+content-security-policy: default-src 'self' https://site.example.test; base-uri 'self'; script-src 'self' https://site.example.test; style-src 'self' 'unsafe-inline' https://site.example.test; img-src 'self' https://site.example.test https://media.example.test; media-src 'self' https://site.example.test https://media.example.test; connect-src 'self' https://site.example.test https://media.example.test; font-src 'self' https://site.example.test; frame-ancestors 'none'; form-action 'self'; object-src 'none'
+x-content-type-options: nosniff
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=()
+cache-control: public, max-age=300, must-revalidate
+content-encoding: gzip
+
+EXIT_CODE=0
+
+### AC2-8 brotli encoding on HTML
+$ docker compose exec -T edge curl -ksI -H 'Host: site.example.test' -H 'Accept-Encoding: br' https://edge/
+HTTP/2 200 
+server: nginx
+date: Fri, 11 Dec 2026 13:31:09 GMT
+content-type: text/html; charset=utf-8
+vary: Accept-Encoding
+etag: W/"lxh3ehiagt1ck"
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000; includeSubDomains
+content-security-policy: default-src 'self' https://site.example.test; base-uri 'self'; script-src 'self' https://site.example.test; style-src 'self' 'unsafe-inline' https://site.example.test; img-src 'self' https://site.example.test https://media.example.test; media-src 'self' https://site.example.test https://media.example.test; connect-src 'self' https://site.example.test https://media.example.test; font-src 'self' https://site.example.test; frame-ancestors 'none'; form-action 'self'; object-src 'none'
+x-content-type-options: nosniff
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=()
+cache-control: public, max-age=300, must-revalidate
+content-encoding: br
+
+EXIT_CODE=0
+
+### AC2-9 already-compressed PNG is not re-compressed
+$ docker compose exec -T edge curl -ksI -H 'Host: site.example.test' -H 'Accept-Encoding: gzip, br' https://edge/media/sample.png
+HTTP/2 200 
+server: nginx
+date: Fri, 11 Dec 2026 13:31:10 GMT
+content-type: image/png
+content-length: 72841
+last-modified: Fri, 11 Dec 2026 12:44:36 GMT
+etag: "6b1bf034-11c89"
+strict-transport-security: max-age=31536000; includeSubDomains
+content-security-policy: default-src 'self' https://site.example.test; base-uri 'self'; script-src 'self' https://site.example.test; style-src 'self' 'unsafe-inline' https://site.example.test; img-src 'self' https://site.example.test https://media.example.test; media-src 'self' https://site.example.test https://media.example.test; connect-src 'self' https://site.example.test https://media.example.test; font-src 'self' https://site.example.test; frame-ancestors 'none'; form-action 'self'; object-src 'none'
+x-content-type-options: nosniff
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=()
+cache-control: public, max-age=604800
+x-cache-status: MISS
+accept-ranges: bytes
+
+EXIT_CODE=0
+
+### AC2 assertions
+static_cache_control=public, max-age=31536000, immutable
+static_immutable_ok=True
+html_cache_control=public, max-age=300, must-revalidate
+html_max_age_300=True
+media_cache_control=public, max-age=604800
+media_max_age_604800=True
+media_first_cache_status=MISS
+media_second_cache_status=HIT
+gzip_content_encoding=True
+brotli_content_encoding=True
+vary_accept_encoding=True
+png_content_encoding_empty=True
+conditional_status=HTTP/2 304 
+

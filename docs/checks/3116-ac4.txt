@@ -1,0 +1,69 @@
+# 3116 AC4 evidence: HTTP requests are 301-redirected to HTTPS
+# generated_at_utc=2026-12-11T13:31:14Z
+# site_domain=site.example.test  edge_service=edge
+
+### AC4-1 http root path with query string
+$ docker compose exec -T edge curl -sI -H 'Host: site.example.test' http://edge/any/path?q=1
+HTTP/1.1 301 Moved Permanently
+Server: nginx
+Date: Fri, 11 Dec 2026 13:31:15 GMT
+Content-Type: text/html
+Content-Length: 162
+Connection: keep-alive
+Location: https://site.example.test/any/path?q=1
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Content-Security-Policy: default-src 'self' https://site.example.test; base-uri 'self'; script-src 'self' https://site.example.test; style-src 'self' 'unsafe-inline' https://site.example.test; img-src 'self' https://site.example.test https://media.example.test; media-src 'self' https://site.example.test https://media.example.test; connect-src 'self' https://site.example.test https://media.example.test; font-src 'self' https://site.example.test; frame-ancestors 'none'; form-action 'self'; object-src 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+EXIT_CODE=0
+
+### AC4-2 http static asset still redirects (no direct serving on port 80)
+$ docker compose exec -T edge curl -sI -H 'Host: site.example.test' http://edge/_next/static/chunks/framework-64ad27b21261a9ce.js
+HTTP/1.1 301 Moved Permanently
+Server: nginx
+Date: Fri, 11 Dec 2026 13:31:16 GMT
+Content-Type: text/html
+Content-Length: 162
+Connection: keep-alive
+Location: https://site.example.test/_next/static/chunks/framework-64ad27b21261a9ce.js
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Content-Security-Policy: default-src 'self' https://site.example.test; base-uri 'self'; script-src 'self' https://site.example.test; style-src 'self' 'unsafe-inline' https://site.example.test; img-src 'self' https://site.example.test https://media.example.test; media-src 'self' https://site.example.test https://media.example.test; connect-src 'self' https://site.example.test https://media.example.test; font-src 'self' https://site.example.test; frame-ancestors 'none'; form-action 'self'; object-src 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+EXIT_CODE=0
+
+### AC4-3 https homepage is 200 (single hop, no second redirect)
+$ docker compose exec -T edge curl -ksI -H 'Host: site.example.test' https://edge/
+HTTP/2 200 
+server: nginx
+date: Fri, 11 Dec 2026 13:31:16 GMT
+content-type: text/html; charset=utf-8
+content-length: 2018
+vary: Accept-Encoding
+etag: "lxh3ehiagt1ck"
+vary: Accept-Encoding
+strict-transport-security: max-age=31536000; includeSubDomains
+content-security-policy: default-src 'self' https://site.example.test; base-uri 'self'; script-src 'self' https://site.example.test; style-src 'self' 'unsafe-inline' https://site.example.test; img-src 'self' https://site.example.test https://media.example.test; media-src 'self' https://site.example.test https://media.example.test; connect-src 'self' https://site.example.test https://media.example.test; font-src 'self' https://site.example.test; frame-ancestors 'none'; form-action 'self'; object-src 'none'
+x-content-type-options: nosniff
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=()
+cache-control: public, max-age=300, must-revalidate
+
+EXIT_CODE=0
+
+### AC4-4 redirect target uses $host and $request_uri (no hardcoded domain)
+$ Select-String -Path nginx/conf.d/site.conf.template -Pattern 'return 301'
+return 301 https://$host$request_uri;
+EXIT_CODE=0
+
+### AC4 assertions
+status_line=HTTP/1.1 301 Moved Permanently
+location=https://site.example.test/any/path?q=1
+is_301=True
+keeps_path_and_query=True
+https_direct_no_redirect=True
+

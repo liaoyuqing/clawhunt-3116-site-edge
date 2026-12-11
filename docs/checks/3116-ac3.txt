@@ -1,0 +1,55 @@
+# 3116 AC3 evidence: container main process runs as non-root
+# generated_at_utc=2026-12-11T13:31:10Z
+# site_domain=site.example.test  edge_service=edge
+
+### AC3-1 id inside web container
+$ docker compose exec -T web id
+uid=1001(nextjs) gid=1001(nodejs) groups=1001(nodejs)
+EXIT_CODE=0
+
+### AC3-2 pid 1 status (Uid/Gid, Name)
+$ docker compose exec -T web sh -c "head -8 /proc/1/status"
+Name:	next-server (v
+Umask:	0022
+State:	S (sleeping)
+Tgid:	1
+Ngid:	0
+Pid:	1
+PPid:	0
+TracerPid:	0
+EXIT_CODE=0
+
+### AC3-3 image Config.User (empty means root)
+$ docker inspect --format '{{.Config.User}}' <web container id>
+nextjs
+EXIT_CODE=0
+
+### AC3-4 /app writable, /etc not writable
+$ docker compose exec -T web sh -c "touch /app/.writecheck && echo app_writable=yes; touch /etc/.writecheck 2>&1 || echo etc_writable=no"
+app_writable=yes
+touch: /etc/.writecheck: Permission denied
+etc_writable=no
+EXIT_CODE=0
+
+### AC3-5 ownership of /app, /app/.next, static volume
+$ docker compose exec -T web sh -c "ls -ldn /app /app/.next /srv/static"
+drwxr-xr-x    1 1001     1001          4096 Dec 11 13:31 /app
+drwxr-xr-x    1 1001     1001          4096 Dec 11 13:09 /app/.next
+drwxr-xr-x    5 1001     1001          4096 Dec 11 13:08 /srv/static
+EXIT_CODE=0
+
+### AC3-6 Dockerfile FROM and USER directives (no trailing USER root)
+$ Select-String -Path Dockerfile -Pattern '^(FROM|USER)'
+FROM node:20-alpine AS deps
+FROM node:20-alpine AS builder
+FROM node:20-alpine AS runner
+USER nextjs
+EXIT_CODE=0
+
+### AC3 assertions
+id_output=uid=1001(nextjs) gid=1001(nodejs) groups=1001(nodejs)
+main_uid_non_root=True
+inspect_user_non_empty=True
+app_writable=True
+etc_writable=False
+
