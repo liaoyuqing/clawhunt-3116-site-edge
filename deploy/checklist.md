@@ -9,7 +9,7 @@
 | # | 检查项 | 命令 | 期望 |
 | --- | --- | --- | --- |
 | 1 | 构建阶段用 `node:20-alpine`，构建时关闭 Next 遥测 | `docker build -t site-web:local .` | 构建成功，日志含 `NEXT_TELEMETRY_DISABLED=1`（证据 ac3 第 8 段） |
-| 2 | 运行镜像主进程非 root | `docker exec site-edge-web-1 id` | `uid=1001(nextjs) gid=1001(nextjs)`（ac3） |
+| 2 | 运行镜像主进程非 root | `docker exec site-edge-web-1 id` | `uid=1001(nextjs) gid=1001(nodejs)`（ac3） |
 | 3 | 运行镜像 `Config.User` 非空 | `docker inspect --format "{{.Config.User}}" site-edge-web-1` | `nextjs` 或 `1001`，不能为空（ac3） |
 | 4 | 应用目录可写、系统目录不可写 | `docker exec site-edge-web-1 sh -c "touch /app/.writecheck && touch /etc/.writecheck"` | 第一条成功，第二条 `Permission denied`（ac3） |
 | 5 | 容器健康检查全部通过 | `docker compose ps` | 四个服务 `running (healthy)` |
@@ -29,7 +29,7 @@
 | --- | --- | --- | --- |
 | 10 | 静态资源缓存 1 年 immutable | `curl -ksI -H "Host: $H" https://$E/_next/static/<真实文件>` | `Cache-Control: public, max-age=31536000, immutable`（ac2） |
 | 11 | HTML 缓存 5 分钟 | `curl -ksI -H "Host: $H" https://$E/` | `Cache-Control: public, max-age=300, must-revalidate`（ac2） |
-| 12 | 静态资源条件请求命中 304 | 带 `If-None-Match` 重放第 10 项 | `304 Not Modified`，无 body（ac2） |
+| 12 | 静态资源条件请求命中 304 | 带 `If-Modified-Since: <Last-Modified>` 重放第 10 项 | `304 Not Modified`，无 body（ac2） |
 | 13 | `/media/` 反代对象存储并缓存 7 天 | 连续两次 `curl -ksI -H "Host: $H" https://$E/media/sample.png` | `Cache-Control: public, max-age=604800`；第二次 `X-Cache-Status: HIT`（ac2） |
 | 14 | `/api/site` 反代后端且不缓存 | `curl -ks -H "Host: $H" https://$E/api/site` | JSON 含站点字段，`Cache-Control: no-store` |
 | 15 | gzip 压缩生效且带 Vary | `curl -ksI -H "Host: $H" -H "Accept-Encoding: gzip" https://$E/` | `Content-Encoding: gzip`，`Vary` 含 `Accept-Encoding`（ac2） |
